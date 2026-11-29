@@ -11,8 +11,10 @@
         <div class="form-group"><label class="form-label">&nbsp;</label><button class="btn btn-secondary" @click="resetFilters">مسح</button></div>
       </div>
     </div>
-    <div v-if="editingSale" class="card mb-4">
-      <div class="card-header"><h2>تعديل سجل البيع</h2><button class="btn btn-ghost" @click="cancelEdit">إلغاء</button></div>
+    <Teleport to="body">
+    <div v-if="editingSale" class="modal-backdrop" @click.self="cancelEdit">
+    <div class="modal card animate-fade" role="dialog" aria-modal="true" aria-labelledby="edit-sale-title">
+      <div class="card-header"><h2 id="edit-sale-title">تعديل سجل البيع</h2><button class="btn btn-ghost" :disabled="savingEdit" @click="cancelEdit">✕</button></div>
       <div class="edit-form">
         <div class="form-group">
           <label class="form-label required">الفترة</label>
@@ -57,6 +59,8 @@
         <button class="btn btn-secondary" @click="cancelEdit" :disabled="savingEdit">إلغاء</button>
       </div>
     </div>
+    </div>
+    </Teleport>
     <div v-if="sales.length === 0" class="card empty-state"><div class="empty-icon">📋</div><p>لا توجد مبيعات مطابقة.</p></div>
     <div v-else class="table-container">
       <table class="table">
@@ -139,9 +143,15 @@ async function onEditPeriodChange() {
   await loadEditStock()
 }
 function cancelEdit() {
+  if (savingEdit.value) return
   editingSale.value = null
   editStock.value = []
 }
+// قفل تمرير الصفحة أثناء فتح نافذة التعديل، والإغلاق بزر Escape
+watch(editingSale, (open) => { document.body.style.overflow = open ? 'hidden' : '' })
+const onKey = e => { if (e.key === 'Escape' && editingSale.value) cancelEdit() }
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => { window.removeEventListener('keydown', onKey); document.body.style.overflow = '' })
 async function saveEdit() {
   if (!editingSale.value) return
   savingEdit.value = true
@@ -178,4 +188,6 @@ onMounted(async () => {
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; align-items: end; }
 .edit-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0 1rem; }
 .edit-actions { display: flex; gap: .75rem; }
+.modal-backdrop { position: fixed; inset: 0; background: rgba(27, 24, 18, 0.45); display: flex; align-items: center; justify-content: center; padding: 1rem; z-index: 100; }
+.modal { width: 100%; max-width: 720px; max-height: calc(100vh - 2rem); overflow-y: auto; box-shadow: var(--shadow-lg); }
 </style>
